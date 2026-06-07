@@ -1,481 +1,249 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
+
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Linux System Monitor</title>
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Space+Grotesk:wght@300;400;600&display=swap');
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  :root {
-    --bg: #0a0e1a;
-    --surface: #111827;
-    --border: #1f2937;
-    --accent: #00ff88;
-    --accent2: #0ea5e9;
-    --accent3: #f59e0b;
-    --danger: #ef4444;
-    --text: #e2e8f0;
-    --muted: #64748b;
-  }
+  <title>Linux System Monitor</title>
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
 
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Space Grotesk', sans-serif;
-    min-height: 100vh;
-    padding: 1.5rem;
-  }
+    h1 {
+      margin-bottom: 10px;
+    }
 
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 2rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--border);
-  }
+    .section {
+      margin-bottom: 20px;
+    }
 
-  header h1 {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 1.2rem;
-    font-weight: 700;
-    color: var(--accent);
-    letter-spacing: 0.05em;
-  }
+    progress {
+      width: 300px;
+      height: 20px;
+    }
 
-  header h1 span { color: var(--muted); }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      max-width: 700px;
+    }
 
-  #status-dot {
-    display: inline-block;
-    width: 8px; height: 8px;
-    border-radius: 50%;
-    background: var(--accent);
-    margin-right: 0.5rem;
-    animation: pulse 2s infinite;
-  }
+    td,
+    th {
+      border: 1px solid #ccc;
+      padding: 8px;
+    }
 
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.3; }
-  }
-
-  #hostname-display {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.75rem;
-    color: var(--muted);
-  }
-
-  /* ── Gauges row ── */
-  .gauges {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 1rem;
-    margin-bottom: 1.5rem;
-  }
-
-  .gauge-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.25rem;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .gauge-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 2px;
-    background: var(--color, var(--accent));
-  }
-
-  .gauge-label {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.65rem;
-    color: var(--muted);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    margin-bottom: 0.75rem;
-  }
-
-  .gauge-value {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 2.2rem;
-    font-weight: 700;
-    color: var(--color, var(--accent));
-    line-height: 1;
-    margin-bottom: 0.75rem;
-  }
-
-  .gauge-value span { font-size: 1rem; font-weight: 400; color: var(--muted); }
-
-  .bar-track {
-    background: var(--border);
-    border-radius: 4px;
-    height: 6px;
-    overflow: hidden;
-  }
-
-  .bar-fill {
-    height: 100%;
-    border-radius: 4px;
-    background: var(--color, var(--accent));
-    transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
-  }
-
-  .gauge-sub {
-    font-size: 0.72rem;
-    color: var(--muted);
-    margin-top: 0.5rem;
-    font-family: 'JetBrains Mono', monospace;
-  }
-
-  /* ── Info cards ── */
-  .info-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 1rem;
-    margin-bottom: 1.5rem;
-  }
-
-  .info-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.25rem;
-  }
-
-  .info-card h3 {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.65rem;
-    color: var(--muted);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    margin-bottom: 1rem;
-  }
-
-  .kv-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 0.35rem 0;
-    border-bottom: 1px solid var(--border);
-    font-size: 0.82rem;
-  }
-
-  .kv-row:last-child { border-bottom: none; }
-  .kv-key { color: var(--muted); }
-  .kv-val {
-    font-family: 'JetBrains Mono', monospace;
-    color: var(--text);
-    font-weight: 600;
-  }
-
-  /* ── Chart ── */
-  .chart-section {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.25rem;
-    margin-bottom: 1.5rem;
-  }
-
-  .chart-section h3 {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.65rem;
-    color: var(--muted);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    margin-bottom: 1rem;
-  }
-
-  canvas#chart {
-    width: 100% !important;
-    height: 200px !important;
-  }
-
-  /* ── API reference ── */
-  .api-section {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 1.25rem;
-  }
-
-  .api-section h3 {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.65rem;
-    color: var(--muted);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    margin-bottom: 1rem;
-  }
-
-  .api-row {
-    display: flex;
-    gap: 1rem;
-    padding: 0.5rem 0;
-    border-bottom: 1px solid var(--border);
-    font-size: 0.82rem;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-
-  .api-row:last-child { border-bottom: none; }
-
-  .method {
-    font-family: 'JetBrains Mono', monospace;
-    font-weight: 700;
-    font-size: 0.7rem;
-    padding: 0.15rem 0.45rem;
-    border-radius: 4px;
-    background: #052e16;
-    color: var(--accent);
-    min-width: 3.5rem;
-    text-align: center;
-  }
-
-  .method.del { background: #3b0d0d; color: var(--danger); }
-
-  .endpoint {
-    font-family: 'JetBrains Mono', monospace;
-    color: var(--accent2);
-    font-size: 0.8rem;
-  }
-
-  .ep-desc { color: var(--muted); font-size: 0.78rem; }
-
-  #last-updated {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.72rem;
-    color: var(--muted);
-  }
-
-  .load-row {
-    display: flex;
-    gap: 1rem;
-  }
-
-  .load-pill {
-    flex: 1;
-    background: var(--border);
-    border-radius: 8px;
-    padding: 0.5rem;
-    text-align: center;
-  }
-
-  .load-pill .lval {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: var(--accent3);
-  }
-
-  .load-pill .llabel {
-    font-size: 0.65rem;
-    color: var(--muted);
-  }
-</style>
+    .label {
+      font-weight: bold;
+    }
+  </style>
 </head>
+
 <body>
 
-<header>
-  <h1><span id="status-dot"></span>LINUX <span>/</span> MONITOR</h1>
+  <h1>Linux System Monitor</h1>
+
   <div>
-    <div id="hostname-display">—</div>
-    <div id="last-updated" style="margin-top:4px">—</div>
-  </div>
-</header>
-
-<!-- Gauges -->
-<div class="gauges">
-  <div class="gauge-card" style="--color:#00ff88">
-    <div class="gauge-label">CPU Usage</div>
-    <div class="gauge-value" id="cpu-val">—<span>%</span></div>
-    <div class="bar-track"><div class="bar-fill" id="cpu-bar" style="width:0%"></div></div>
-    <div class="gauge-sub" id="cpu-model">—</div>
+    Host: <span id="hostname-display">-</span><br>
+    <span id="last-updated">-</span>
   </div>
 
-  <div class="gauge-card" style="--color:#0ea5e9">
-    <div class="gauge-label">Memory Usage</div>
-    <div class="gauge-value" id="mem-val">—<span>%</span></div>
-    <div class="bar-track"><div class="bar-fill" id="mem-bar" style="width:0%"></div></div>
-    <div class="gauge-sub" id="mem-sub">—</div>
+  <hr>
+
+  <div class="section">
+    <h2>CPU Usage</h2>
+    <div id="cpu-val">- %</div>
+    <progress id="cpu-bar" max="100" value="0"></progress>
+    <div id="cpu-model">-</div>
   </div>
 
-  <div class="gauge-card" style="--color:#f59e0b">
-    <div class="gauge-label">Disk Usage (/)</div>
-    <div class="gauge-value" id="disk-val">—<span>%</span></div>
-    <div class="bar-track"><div class="bar-fill" id="disk-bar" style="width:0%"></div></div>
-    <div class="gauge-sub" id="disk-sub">—</div>
+  <div class="section">
+    <h2>Memory Usage</h2>
+    <div id="mem-val">- %</div>
+    <progress id="mem-bar" max="100" value="0"></progress>
+    <div id="mem-sub">-</div>
   </div>
 
-  <div class="gauge-card" style="--color:#a78bfa">
-    <div class="gauge-label">System Uptime</div>
-    <div class="gauge-value" style="color:#a78bfa;font-size:1.4rem" id="uptime-val">—</div>
-    <div class="gauge-sub" id="platform-sub">—</div>
-  </div>
-</div>
-
-<!-- Load averages + System info -->
-<div class="info-grid">
-  <div class="info-card">
-    <h3>Load Average</h3>
-    <div class="load-row">
-      <div class="load-pill"><div class="lval" id="la1">—</div><div class="llabel">1 min</div></div>
-      <div class="load-pill"><div class="lval" id="la5">—</div><div class="llabel">5 min</div></div>
-      <div class="load-pill"><div class="lval" id="la15">—</div><div class="llabel">15 min</div></div>
-    </div>
+  <div class="section">
+    <h2>Disk Usage</h2>
+    <div id="disk-val">- %</div>
+    <progress id="disk-bar" max="100" value="0"></progress>
+    <div id="disk-sub">-</div>
   </div>
 
-  <div class="info-card">
-    <h3>System Info</h3>
-    <div class="kv-row"><span class="kv-key">Hostname</span><span class="kv-val" id="si-host">—</span></div>
-    <div class="kv-row"><span class="kv-key">OS</span><span class="kv-val" id="si-os">—</span></div>
-    <div class="kv-row"><span class="kv-key">CPU Cores</span><span class="kv-val" id="si-cores">—</span></div>
-    <div class="kv-row"><span class="kv-key">Total RAM</span><span class="kv-val" id="si-ram">—</span></div>
-    <div class="kv-row"><span class="kv-key">Total Disk</span><span class="kv-val" id="si-disk">—</span></div>
+  <div class="section">
+    <h2>Uptime</h2>
+    <div id="uptime-val">-</div>
+    <div id="platform-sub">-</div>
   </div>
-</div>
 
-<!-- Mini sparkline chart -->
-<div class="chart-section">
-  <h3>CPU % — Last 20 Readings</h3>
-  <canvas id="chart"></canvas>
-</div>
+  <div class="section">
+    <h2>Load Average</h2>
+    <table>
+      <tr>
+        <th>1 Minute</th>
+        <th>5 Minutes</th>
+        <th>15 Minutes</th>
+      </tr>
+      <tr>
+        <td id="la1">-</td>
+        <td id="la5">-</td>
+        <td id="la15">-</td>
+      </tr>
+    </table>
+  </div>
 
-<!-- API Reference -->
-<div class="api-section">
-  <h3>REST API Endpoints</h3>
-  <div class="api-row"><span class="method">GET</span><span class="endpoint">/api/metrics/live</span><span class="ep-desc">Real-time OS snapshot (not stored)</span></div>
-  <div class="api-row"><span class="method">GET</span><span class="endpoint">/api/metrics/latest</span><span class="ep-desc">Most recently stored snapshot</span></div>
-  <div class="api-row"><span class="method">GET</span><span class="endpoint">/api/metrics/summary</span><span class="ep-desc">Aggregated statistics & averages</span></div>
-  <div class="api-row"><span class="method">GET</span><span class="endpoint">/api/history?limit=50</span><span class="ep-desc">Paginated historical records</span></div>
-  <div class="api-row"><span class="method">GET</span><span class="endpoint">/api/history/hourly</span><span class="ep-desc">Hourly averaged metrics</span></div>
-  <div class="api-row"><span class="method">GET</span><span class="endpoint">/api/history/range?from=&to=</span><span class="ep-desc">Time-range query (ISO 8601)</span></div>
-  <div class="api-row"><span class="method del">DEL</span><span class="endpoint">/api/history/old?days=30</span><span class="ep-desc">Purge records older than N days</span></div>
-  <div class="api-row"><span class="method">GET</span><span class="endpoint">/api/health</span><span class="ep-desc">Server health check</span></div>
-</div>
+  <div class="section">
+    <h2>System Info</h2>
+    <table>
+      <tr>
+        <td>Hostname</td>
+        <td id="si-host">-</td>
+      </tr>
+      <tr>
+        <td>OS</td>
+        <td id="si-os">-</td>
+      </tr>
+      <tr>
+        <td>CPU Cores</td>
+        <td id="si-cores">-</td>
+      </tr>
+      <tr>
+        <td>Total RAM</td>
+        <td id="si-ram">-</td>
+      </tr>
+      <tr>
+        <td>Total Disk</td>
+        <td id="si-disk">-</td>
+      </tr>
+    </table>
+  </div>
 
-<script>
-  const fmt = {
-    bytes: b => {
-      if (b >= 1e9) return (b/1e9).toFixed(1) + ' GB';
-      if (b >= 1e6) return (b/1e6).toFixed(1) + ' MB';
-      return (b/1e3).toFixed(0) + ' KB';
-    },
-    uptime: s => {
-      const d = Math.floor(s/86400), h = Math.floor((s%86400)/3600),
-            m = Math.floor((s%3600)/60);
-      if (d > 0) return `${d}d ${h}h ${m}m`;
-      if (h > 0) return `${h}h ${m}m`;
-      return `${m}m ${s%60}s`;
+  <div class="section">
+    <h2>CPU History</h2>
+    <canvas id="chart" width="700" height="200"></canvas>
+  </div>
+
+  <div class="section">
+    <h2>API Endpoints</h2>
+
+    <ul>
+      <li>GET /api/metrics/live</li>
+      <li>GET /api/metrics/latest</li>
+      <li>GET /api/metrics/summary</li>
+      <li>GET /api/history?limit=50</li>
+      <li>GET /api/history/hourly</li>
+      <li>GET /api/history/range?from=&to=</li>
+      <li>DELETE /api/history/old?days=30</li>
+      <li>GET /api/health</li>
+    </ul>
+  </div>
+
+  <script>
+    const fmt = {
+      bytes: b => {
+        if (b >= 1e9) return (b / 1e9).toFixed(1) + ' GB';
+        if (b >= 1e6) return (b / 1e6).toFixed(1) + ' MB';
+        return (b / 1e3).toFixed(0) + ' KB';
+      },
+
+      uptime: s => {
+        const d = Math.floor(s / 86400);
+        const h = Math.floor((s % 86400) / 3600);
+        const m = Math.floor((s % 3600) / 60);
+
+        if (d > 0) return `${d}d ${h}h ${m}m`;
+        if (h > 0) return `${h}h ${m}m`;
+        return `${m}m ${s % 60}s`;
+      }
+    };
+
+    const canvas = document.getElementById("chart");
+    const ctx = canvas.getContext("2d");
+    const history = [];
+
+    function drawChart() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (history.length < 2) return;
+
+      ctx.beginPath();
+
+      history.slice(-20).forEach((v, i) => {
+        const x = (i / 19) * canvas.width;
+        const y = canvas.height - (v / 100) * canvas.height;
+
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+
+      ctx.strokeStyle = "green";
+      ctx.lineWidth = 2;
+      ctx.stroke();
     }
-  };
 
-  // Simple sparkline chart
-  const canvas = document.getElementById('chart');
-  const ctx    = canvas.getContext('2d');
-  const history = [];
+    async function refresh() {
+      try {
+        const r = await fetch('/api/metrics/live');
+        const { data: d } = await r.json();
 
-  function drawChart() {
-    const W = canvas.offsetWidth, H = canvas.offsetHeight;
-    canvas.width = W; canvas.height = H;
-    ctx.clearRect(0, 0, W, H);
-    if (history.length < 2) return;
+        document.getElementById('cpu-val').textContent = d.cpu_usage_pct + '%';
+        document.getElementById('cpu-bar').value = d.cpu_usage_pct;
+        document.getElementById('cpu-model').textContent =
+          d.cpu_model + ' · ' + d.cpu_cores + ' cores';
 
-    const max = 100, pad = 10;
-    const pts = history.slice(-20);
-    const stepX = (W - pad*2) / (pts.length - 1);
+        document.getElementById('mem-val').textContent =
+          d.mem_usage_pct + '%';
+        document.getElementById('mem-bar').value =
+          d.mem_usage_pct;
+        document.getElementById('mem-sub').textContent =
+          fmt.bytes(d.mem_used) + ' / ' + fmt.bytes(d.mem_total);
 
-    // Grid lines
-    ctx.strokeStyle = '#1f2937';
-    ctx.lineWidth = 1;
-    [25, 50, 75].forEach(v => {
-      const y = H - pad - (v / max) * (H - pad*2);
-      ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W-pad, y); ctx.stroke();
-      ctx.fillStyle = '#374151';
-      ctx.font = '9px JetBrains Mono';
-      ctx.fillText(v + '%', 2, y+3);
-    });
+        document.getElementById('disk-val').textContent =
+          d.disk_usage_pct + '%';
+        document.getElementById('disk-bar').value =
+          d.disk_usage_pct;
+        document.getElementById('disk-sub').textContent =
+          fmt.bytes(d.disk_used) + ' / ' + fmt.bytes(d.disk_total);
 
-    // Fill area
-    ctx.beginPath();
-    pts.forEach((v, i) => {
-      const x = pad + i * stepX;
-      const y = H - pad - (v / max) * (H - pad*2);
-      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-    });
-    ctx.lineTo(pad + (pts.length-1)*stepX, H-pad);
-    ctx.lineTo(pad, H-pad);
-    ctx.closePath();
-    const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, 'rgba(0,255,136,0.3)');
-    grad.addColorStop(1, 'rgba(0,255,136,0)');
-    ctx.fillStyle = grad;
-    ctx.fill();
+        document.getElementById('uptime-val').textContent =
+          fmt.uptime(d.uptime_seconds);
+        document.getElementById('platform-sub').textContent =
+          d.platform + ' · ' + d.os_release;
 
-    // Line
-    ctx.beginPath();
-    pts.forEach((v, i) => {
-      const x = pad + i * stepX;
-      const y = H - pad - (v / max) * (H - pad*2);
-      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-    });
-    ctx.strokeStyle = '#00ff88';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
+        document.getElementById('la1').textContent = d.load_avg_1m;
+        document.getElementById('la5').textContent = d.load_avg_5m;
+        document.getElementById('la15').textContent = d.load_avg_15m;
 
-  async function refresh() {
-    try {
-      const r = await fetch('/api/metrics/live');
-      const { data: d } = await r.json();
+        document.getElementById('si-host').textContent = d.hostname;
+        document.getElementById('si-os').textContent = d.os_release;
+        document.getElementById('si-cores').textContent = d.cpu_cores;
+        document.getElementById('si-ram').textContent = fmt.bytes(d.mem_total);
+        document.getElementById('si-disk').textContent = fmt.bytes(d.disk_total);
 
-      document.getElementById('cpu-val').childNodes[0].textContent = d.cpu_usage_pct;
-      document.getElementById('cpu-bar').style.width = d.cpu_usage_pct + '%';
-      document.getElementById('cpu-model').textContent = d.cpu_model + ' · ' + d.cpu_cores + ' cores';
+        document.getElementById('hostname-display').textContent =
+          d.hostname;
 
-      document.getElementById('mem-val').childNodes[0].textContent = d.mem_usage_pct;
-      document.getElementById('mem-bar').style.width = d.mem_usage_pct + '%';
-      document.getElementById('mem-sub').textContent =
-        fmt.bytes(d.mem_used) + ' / ' + fmt.bytes(d.mem_total);
+        document.getElementById('last-updated').textContent =
+          'Updated ' + new Date().toLocaleTimeString();
 
-      document.getElementById('disk-val').childNodes[0].textContent = d.disk_usage_pct;
-      document.getElementById('disk-bar').style.width = d.disk_usage_pct + '%';
-      document.getElementById('disk-sub').textContent =
-        fmt.bytes(d.disk_used) + ' / ' + fmt.bytes(d.disk_total);
+        history.push(parseFloat(d.cpu_usage_pct));
+        drawChart();
 
-      document.getElementById('uptime-val').textContent = fmt.uptime(d.uptime_seconds);
-      document.getElementById('platform-sub').textContent = d.platform + ' · ' + d.os_release;
-
-      document.getElementById('la1').textContent  = d.load_avg_1m;
-      document.getElementById('la5').textContent  = d.load_avg_5m;
-      document.getElementById('la15').textContent = d.load_avg_15m;
-
-      document.getElementById('si-host').textContent  = d.hostname;
-      document.getElementById('si-os').textContent    = d.os_release;
-      document.getElementById('si-cores').textContent = d.cpu_cores;
-      document.getElementById('si-ram').textContent   = fmt.bytes(d.mem_total);
-      document.getElementById('si-disk').textContent  = fmt.bytes(d.disk_total);
-
-      document.getElementById('hostname-display').textContent = d.hostname;
-      document.getElementById('last-updated').textContent =
-        'Updated ' + new Date().toLocaleTimeString();
-
-      history.push(parseFloat(d.cpu_usage_pct));
-      drawChart();
-    } catch(e) {
-      console.error('Fetch error:', e);
+      } catch (err) {
+        console.error(err);
+      }
     }
-  }
 
-  refresh();
-  setInterval(refresh, 5000);
-  window.addEventListener('resize', drawChart);
-</script>
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+
 </body>
+
 </html>
